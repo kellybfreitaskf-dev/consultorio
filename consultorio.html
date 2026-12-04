@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão do Consultório</title>
+<style>
+/* Layout: barra lateral de abas (topo no celular) + área de trabalho única. Cor: verde-azulado sereno, neutros levemente esverdeados. */
+:root{
+  --bg:#f3f6f5; --surface:#ffffff; --ink:#1c2b29; --muted:#5f7370; --line:#dbe4e2;
+  --accent:#1f6f66; --accent-ink:#ffffff; --accent-soft:#dff0ed;
+  --ok:#1f7a4d; --ok-soft:#dcf2e5; --warn:#9a6200; --warn-soft:#fbefd2; --bad:#b0372f; --bad-soft:#f9e0dd;
+  --font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#101917; --surface:#18231f; --ink:#e6efed; --muted:#93a8a4; --line:#2a3a36;
+    --accent:#4fb5a8; --accent-ink:#06211d; --accent-soft:#1d3a35;
+    --ok:#6fd09a; --ok-soft:#1b3a2a; --warn:#e8b64d; --warn-soft:#3a2f14; --bad:#f08b83; --bad-soft:#3d1f1c;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+nav{background:var(--surface);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+nav h1{font-size:16px;margin:0 0 4px 8px;letter-spacing:.2px}
+nav .sub{font-size:12px;color:var(--muted);margin:0 0 16px 8px}
+nav button{text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:500}
+nav button:hover{background:var(--accent-soft)}
+nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{padding:24px max(16px,env(safe-area-inset-right,0px)) 48px 28px;min-width:0;max-width:1000px}
+h2{font-size:22px;margin:0 0 16px}
+h3{font-size:15px;margin:0 0 10px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar .grow{flex:1}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.bar input,.bar select{width:auto}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.grid{display:grid;gap:12px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.card .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.row .main{flex:1;min-width:180px}
+.row .t{font-weight:600}
+.row .s{font-size:13px;color:var(--muted)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.empty{padding:28px 16px;color:var(--muted);text-align:center}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.tw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.num{text-align:right}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px;width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f1{margin-bottom:12px}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--muted);background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin-bottom:16px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:12px max(12px,env(safe-area-inset-left,0px));border-right:0;border-bottom:1px solid var(--line)}
+  nav h1,nav .sub{display:none}
+  main{padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+  .f2{grid-template-columns:1fr}
+}
+@media print{nav,.bar,.btn{display:none!important}.app{display:block}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Seções">
+    <h1>Consultório</h1>
+    <p class="sub">Gestão de psicologia</p>
+    <button data-tab="resumo">Resumo</button>
+    <button data-tab="agenda">Agenda</button>
+    <button data-tab="pacientes">Pacientes</button>
+    <button data-tab="financeiro">Financeiro</button>
+    <button data-tab="backup">Backup</button>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var KEY="consultorio.v1";
+var DEF={cfg:{valor:150,pacote:140,aviso:8,nome:""},patients:[],sessions:[]};
+var db;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){db=null}
+if(!db||!db.patients){db=JSON.parse(JSON.stringify(DEF))}
+db.cfg=Object.assign({},DEF.cfg,db.cfg||{});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast("Não foi possível salvar neste navegador. Exporte um backup.")}}
+function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function brl(n){return (Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+function pad(n){return String(n).padStart(2,"0")}
+function today(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function fmtDate(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function wd(s){var d=new Date(s+"T12:00:00");return["dom","seg","ter","qua","qui","sex","sáb"][d.getDay()]}
+function addDays(s,n){var d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function mname(m){var p=m.split("-");return["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][+p[1]-1]+" de "+p[0]}
+function pat(id){return db.patients.find(function(p){return p.id===id})}
+function pname(id){var p=pat(id);return p?p.nome:"(removido)"}
+var STATUS={agendada:["Agendada",""],realizada:["Realizada","ok"],faltou:["Faltou","bad"],cancelada:["Cancelada","warn"]};
+function toast(t){var el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.remove("on")},2600)}
+
+var tab="resumo",month=today().slice(0,7);
+var main=document.getElementById("main"),dlg=document.getElementById("dlg");
+
+document.querySelector("nav").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-tab]");if(!b)return;tab=b.dataset.tab;render();window.scrollTo(0,0);
+});
+function setNav(){document.querySelectorAll("nav button").forEach(function(b){
+  if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
+
+function monthSessions(m){return db.sessions.filter(function(s){return s.data.slice(0,7)===m}).sort(function(a,b){return (a.data+a.hora).localeCompare(b.data+b.hora)})}
+function monthInput(){return '<input type="month" id="mon" value="'+month+'" aria-label="Mês">'}
+function bindMonth(){var el=document.getElementById("mon");if(el)el.addEventListener("change",function(){if(el.value){month=el.value;render()}})}
+
+/* ---------- RESUMO ---------- */
+function vResumo(){
+  var ms=monthSessions(month);
+  var done=ms.filter(function(s){return s.status==="realizada"}).length;
+  var miss=ms.filter(function(s){return s.status==="faltou"}).length;
+  var canc=ms.filter(function(s){return s.status==="cancelada"}).length;
+  var rec=0,pend=0;ms.forEach(function(s){if(s.status==="realizada"||s.status==="faltou"){if(s.pago)rec+=+s.valor||0;else pend+=+s.valor||0}});
+  var td=today();
+  var hoje=db.sessions.filter(function(s){return s.data===td}).sort(function(a,b){return a.hora.localeCompare(b.hora)});
+  var prox=db.sessions.filter(function(s){return s.data>td&&s.status==="agendada"}).sort(function(a,b){return (a.data+a.hora).localeCompare(b.data+b.hora)}).slice(0,5);
+  var h='<h2>Resumo</h2><div class="bar">'+monthInput()+'</div>';
+  h+='<div class="grid cards">'+
+    card("Sessões realizadas",done)+card("Faltas",miss)+card("Cancelamentos",canc)+
+    card("Recebido",brl(rec))+card("A receber",brl(pend))+card("Pacientes ativos",db.patients.filter(function(p){return p.ativo}).length)+'</div>';
+  h+='<h3>Hoje, '+fmtDate(td)+'</h3>'+sessList(hoje,true,"Nenhuma sessão hoje.");
+  h+='<h3 style="margin-top:24px">Próximas sessões</h3>'+sessList(prox,true,"Nenhuma sessão futura agendada.");
+  return h;
+}
+function card(k,v){return '<div class="card"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'}
+function sessList(arr,showDate,emptyMsg){
+  if(!arr.length)return '<div class="list"><div class="empty">'+emptyMsg+'</div></div>';
+  return '<div class="list">'+arr.map(function(s){
+    var st=STATUS[s.status]||STATUS.agendada;
+    return '<div class="row"><div class="main"><div class="t">'+esc(pname(s.pid))+'</div><div class="s">'+
+      (showDate?wd(s.data)+", "+fmtDate(s.data)+" · ":"")+esc(s.hora)+" · "+(s.mod==="online"?"Online":"Presencial")+'</div></div>'+
+      '<span class="pill '+st[1]+'">'+st[0]+'</span><button class="btn ghost small" data-edit-s="'+s.id+'">Abrir</button></div>';
+  }).join("")+'</div>';
+}
+
+/* ---------- AGENDA ---------- */
+function vAgenda(){
+  var ms=monthSessions(month);
+  var h='<h2>Agenda</h2><div class="bar">'+monthInput()+'<span class="grow"></span><button class="btn" id="newS">Nova sessão</button></div>';
+  if(!db.patients.length)h+='<div class="note">Cadastre ao menos um paciente na aba Pacientes para agendar sessões.</div>';
+  if(!ms.length)return h+'<div class="list"><div class="empty">Nenhuma sessão em '+mname(month)+'.</div></div>';
+  var byDay={};ms.forEach(function(s){(byDay[s.data]=byDay[s.data]||[]).push(s)});
+  Object.keys(byDay).sort().forEach(function(d){
+    h+='<h3 style="margin-top:18px">'+wd(d)+", "+fmtDate(d)+'</h3>'+sessList(byDay[d],false,"");
+  });
+  return h;
+}
+
+/* ---------- PACIENTES ---------- */
+function vPacientes(){
+  var q=(vPacientes.q||"").toLowerCase();
+  var h='<h2>Pacientes</h2><div class="bar"><input type="search" id="q" placeholder="Buscar por nome" value="'+esc(vPacientes.q||"")+'" aria-label="Buscar paciente"><span class="grow"></span><button class="btn" id="newP">Novo paciente</button></div>';
+  var arr=db.patients.filter(function(p){return p.nome.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return a.nome.localeCompare(b.nome)});
+  if(!arr.length)return h+'<div class="list"><div class="empty">'+(db.patients.length?"Nenhum resultado.":"Nenhum paciente cadastrado ainda.")+'</div></div>';
+  h+='<div class="list">'+arr.map(function(p){
+    var n=db.sessions.filter(function(s){return s.pid===p.id&&s.status==="realizada"}).length;
+    return '<div class="row"><div class="main"><div class="t">'+esc(p.nome)+(p.ativo?"":' <span class="pill warn">Inativo</span>')+'</div><div class="s">'+
+      esc(p.tel||"sem telefone")+" · "+brl(p.valor)+" por sessão · "+(p.mod==="online"?"Online":"Presencial")+" · "+n+' sessões realizadas</div></div>'+
+      '<button class="btn ghost small" data-edit-p="'+p.id+'">Editar</button></div>';
+  }).join("")+'</div>';
+  return h;
+}
+
+/* ---------- FINANCEIRO ---------- */
+function vFinanceiro(){
+  var ms=monthSessions(month).filter(function(s){return s.status==="realizada"||s.status==="faltou"});
+  var h='<h2>Financeiro</h2><div class="bar">'+monthInput()+'</div>';
+  var by={};ms.forEach(function(s){var o=by[s.pid]=by[s.pid]||{n:0,tot:0,pend:0,ids:[]};o.n++;o.tot+=+s.valor||0;if(!s.pago){o.pend+=+s.valor||0;o.ids.push(s.id)}});
+  var ids=Object.keys(by);
+  var tot=0,pend=0;ids.forEach(function(i){tot+=by[i].tot;pend+=by[i].pend});
+  h+='<div class="grid cards">'+card("Faturado no mês",brl(tot))+card("Recebido",brl(tot-pend))+card("A receber",brl(pend))+'</div>';
+  if(!ids.length)return h+'<div class="list"><div class="empty">Nenhuma sessão cobrável em '+mname(month)+'. Sessões realizadas e faltas entram aqui.</div></div>';
+  h+='<div class="tw"><table><thead><tr><th>Paciente</th><th class="num">Sessões</th><th class="num">Total</th><th class="num">Pendente</th><th></th></tr></thead><tbody>';
+  ids.sort(function(a,b){return pname(a).localeCompare(pname(b))}).forEach(function(i){
+    var o=by[i];
+    h+='<tr><td>'+esc(pname(i))+'</td><td class="num">'+o.n+'</td><td class="num">'+brl(o.tot)+'</td><td class="num">'+(o.pend?'<span class="pill warn">'+brl(o.pend)+'</span>':'<span class="pill ok">Pago</span>')+'</td><td class="num">'+
+      (o.pend?'<button class="btn ghost small" data-cobrar="'+i+'">Cobrar</button> <button class="btn ghost small" data-pagar="'+i+'">Marcar pago</button>':'')+'</td></tr>';
+  });
+  h+='</tbody></table></div><p class="s" style="color:var(--muted);font-size:13px;margin-top:10px">O botão Cobrar abre o WhatsApp com a mensagem pronta. O valor de cada sessão pode ser ajustado ao abrir a sessão na Agenda.</p>';
+  return h;
+}
+
+/* ---------- BACKUP ---------- */
+function vBackup(){
+  return '<h2>Backup e configurações</h2>'+
+  '<div class="note">Os dados ficam salvos somente neste navegador, neste computador. Nada é enviado à internet. Exporte um backup com frequência e guarde em local seguro, pois limpar os dados do navegador apaga tudo. Prontuários são dados sensíveis (LGPD e Resolução CFP 01/2009): proteja o arquivo de backup.</div>'+
+  '<div class="card" style="margin-bottom:16px"><h3>Valores padrão</h3><div class="f2"><div><label for="cv">Valor da sessão (R$)</label><input id="cv" type="number" min="0" step="0.01" value="'+db.cfg.valor+'"></div>'+
+  '<div><label for="cp">Valor no pacote mensal (R$)</label><input id="cp" type="number" min="0" step="0.01" value="'+db.cfg.pacote+'"></div>'+
+  '<div><label for="ca">Aviso mínimo de cancelamento (horas)</label><input id="ca" type="number" min="0" value="'+db.cfg.aviso+'"></div>'+
+  '<div><label for="cn">Seu nome (assina a cobrança)</label><input id="cn" value="'+esc(db.cfg.nome)+'"></div></div>'+
+  '<div class="actions"><button class="btn" id="saveCfg">Salvar</button></div></div>'+
+  '<div class="card"><h3>Backup</h3><div class="bar"><button class="btn" id="exp">Exportar backup (.json)</button>'+
+  '<label class="btn ghost" style="margin:0;cursor:pointer" for="imp">Importar backup</label><input type="file" id="imp" accept="application/json" hidden></div></div>';
+}
+
+function render(){
+  setNav();
+  var f={resumo:vResumo,agenda:vAgenda,pacientes:vPacientes,financeiro:vFinanceiro,backup:vBackup}[tab];
+  main.innerHTML=f();
+  bindMonth();
+  var q=document.getElementById("q");
+  if(q)q.addEventListener("input",function(){vPacientes.q=q.value;var pos=q.selectionStart;render();var n=document.getElementById("q");n.focus();n.setSelectionRange(pos,pos)});
+}
+
+/* ---------- DELEGAÇÃO DE CLIQUES ---------- */
+main.addEventListener("click",function(e){
+  var t=e.target;
+  var b;
+  if(t.id==="newS")return dSession();
+  if(t.id==="newP")return dPatient();
+  if((b=t.closest("[data-edit-s]")))return dSession(b.dataset.editS);
+  if((b=t.closest("[data-edit-p]")))return dPatient(b.dataset.editP);
+  if((b=t.closest("[data-pagar]"))){
+    monthSessions(month).forEach(function(s){if(s.pid===b.dataset.pagar&&(s.status==="realizada"||s.status==="faltou"))s.pago=true});
+    save();render();return toast("Marcado como pago.");
+  }
+  if((b=t.closest("[data-cobrar]"))){
+    var p=pat(b.dataset.cobrar),pend=0,n=0;
+    monthSessions(month).forEach(function(s){if(s.pid===p.id&&!s.pago&&(s.status==="realizada"||s.status==="faltou")){pend+=+s.valor||0;n++}});
+    var msg="Olá, "+p.nome.split(" ")[0]+"! Segue o valor referente às "+n+" sessão(ões) de "+mname(month)+": "+brl(pend)+"."+(db.cfg.nome?" Obrigada! "+db.cfg.nome:" Obrigada!");
+    var tel=(p.tel||"").replace(/\D/g,"");
+    if(tel&&tel.length<=11)tel="55"+tel;
+    if(!tel){navigator.clipboard&&navigator.clipboard.writeText(msg).catch(function(){});return toast("Paciente sem telefone. Mensagem copiada.")}
+    window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(msg),"_blank","noopener");
+    return;
+  }
+  if(t.id==="saveCfg"){
+    db.cfg.valor=+document.getElementById("cv").value||0;db.cfg.pacote=+document.getElementById("cp").value||0;
+    db.cfg.aviso=+document.getElementById("ca").value||0;db.cfg.nome=document.getElementById("cn").value.trim();
+    save();return toast("Configurações salvas.");
+  }
+  if(t.id==="exp"){
+    var blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="consultorio-backup-"+today()+".json";
+    document.body.appendChild(a);a.click();a.remove();return toast("Backup exportado.");
+  }
+});
+main.addEventListener("change",function(e){
+  if(e.target.id==="imp"){
+    var f=e.target.files[0];if(!f)return;
+    var r=new FileReader();r.onload=function(){
+      try{var d=JSON.parse(r.result);if(!d.patients||!d.sessions)throw 0;
+        if(!confirm("Importar substitui todos os dados atuais. Continuar?"))return;
+        db=d;db.cfg=Object.assign({},DEF.cfg,db.cfg||{});save();render();toast("Backup importado.");
+      }catch(x){toast("Arquivo inválido.")}
+    };r.readAsText(f);
+  }
+});
+
+/* ---------- DIÁLOGOS ---------- */
+function closeDlg(){dlg.close()}
+dlg.addEventListener("click",function(e){if(e.target.dataset.close!==undefined)closeDlg()});
+
+function dPatient(id){
+  var p=id?pat(id):{nome:"",tel:"",email:"",valor:db.cfg.valor,mod:"presencial",ativo:true,obs:""};
+  dlg.innerHTML='<form method="dialog" id="fp"><h3>'+(id?"Editar paciente":"Novo paciente")+'</h3>'+
+  '<div class="f1"><label for="pn">Nome</label><input id="pn" required value="'+esc(p.nome)+'"></div>'+
+  '<div class="f2 f1"><div><label for="pt">Telefone (com DDD)</label><input id="pt" inputmode="tel" value="'+esc(p.tel)+'"></div>'+
+  '<div><label for="pe">E-mail</label><input id="pe" type="email" value="'+esc(p.email)+'"></div></div>'+
+  '<div class="f2 f1"><div><label for="pv">Valor da sessão (R$)</label><input id="pv" type="number" min="0" step="0.01" value="'+p.valor+'"></div>'+
+  '<div><label for="pm">Modalidade</label><select id="pm"><option value="presencial"'+(p.mod==="presencial"?" selected":"")+'>Presencial</option><option value="online"'+(p.mod==="online"?" selected":"")+'>Online</option></select></div></div>'+
+  '<div class="f1"><label for="po">Observações administrativas</label><textarea id="po" rows="3">'+esc(p.obs)+'</textarea></div>'+
+  '<div class="f1"><label><input type="checkbox" id="pa" style="width:auto" '+(p.ativo?"checked":"")+'> Paciente ativo</label></div>'+
+  '<div class="actions">'+(id?'<button type="button" class="btn danger" id="delP">Excluir</button>':'')+'<span style="flex:1"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Salvar</button></div></form>';
+  dlg.showModal();
+  var form=document.getElementById("fp");
+  form.addEventListener("submit",function(e){
+    e.preventDefault();
+    var o=id?pat(id):{id:uid()};
+    o.nome=document.getElementById("pn").value.trim();o.tel=document.getElementById("pt").value.trim();o.email=document.getElementById("pe").value.trim();
+    o.valor=+document.getElementById("pv").value||0;o.mod=document.getElementById("pm").value;o.obs=document.getElementById("po").value;o.ativo=document.getElementById("pa").checked;
+    if(!o.nome)return;
+    if(!id)db.patients.push(o);
+    save();closeDlg();render();toast("Paciente salvo.");
+  });
+  var del=document.getElementById("delP");
+  if(del)del.addEventListener("click",function(){
+    if(del.dataset.sure!=="1"){del.dataset.sure="1";del.textContent="Confirmar exclusão (apaga também as sessões)";return}
+    db.patients=db.patients.filter(function(x){return x.id!==id});db.sessions=db.sessions.filter(function(s){return s.pid!==id});
+    save();closeDlg();render();toast("Paciente excluído.");
+  });
+}
+
+function dSession(id){
+  if(!db.patients.length){toast("Cadastre um paciente primeiro.");return}
+  var s=id?db.sessions.find(function(x){return x.id===id}):{pid:db.patients[0].id,data:today(),hora:"09:00",mod:db.patients[0].mod,status:"agendada",valor:db.patients[0].valor,pago:false,nota:""};
+  var opts=db.patients.filter(function(p){return p.ativo||p.id===s.pid}).map(function(p){return '<option value="'+p.id+'"'+(p.id===s.pid?" selected":"")+'>'+esc(p.nome)+'</option>'}).join("");
+  var st=Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(k===s.status?" selected":"")+'>'+STATUS[k][0]+'</option>'}).join("");
+  dlg.innerHTML='<form method="dialog" id="fs"><h3>'+(id?"Sessão":"Nova sessão")+'</h3>'+
+  '<div class="f1"><label for="sp">Paciente</label><select id="sp">'+opts+'</select></div>'+
+  '<div class="f2 f1"><div><label for="sd">Data</label><input id="sd" type="date" required value="'+s.data+'"></div><div><label for="sh">Horário</label><input id="sh" type="time" required value="'+s.hora+'"></div></div>'+
+  '<div class="f2 f1"><div><label for="sm">Modalidade</label><select id="sm"><option value="presencial"'+(s.mod==="presencial"?" selected":"")+'>Presencial</option><option value="online"'+(s.mod==="online"?" selected":"")+'>Online</option></select></div>'+
+  '<div><label for="ss">Situação</label><select id="ss">'+st+'</select></div></div>'+
+  '<div class="f2 f1"><div><label for="sv">Valor (R$)</label><input id="sv" type="number" min="0" step="0.01" value="'+s.valor+'"></div>'+
+  '<div style="display:flex;align-items:end"><label style="margin:0 0 9px"><input type="checkbox" id="spg" style="width:auto" '+(s.pago?"checked":"")+'> Pago</label></div></div>'+
+  (id?'':'<div class="f1"><label for="sr">Repetir semanalmente (nº de semanas, incluindo esta)</label><input id="sr" type="number" min="1" max="52" value="1"></div>')+
+  '<div class="f1"><label for="sn">Anotações da sessão (evolução)</label><textarea id="sn" rows="5" placeholder="Registro clínico. Fica salvo somente neste navegador.">'+esc(s.nota)+'</textarea></div>'+
+  '<div class="actions">'+(id?'<button type="button" class="btn danger" id="delS">Excluir</button>':'')+'<span style="flex:1"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Salvar</button></div></form>';
+  dlg.showModal();
+  var sp=document.getElementById("sp");
+  if(!id)sp.addEventListener("change",function(){var p=pat(sp.value);document.getElementById("sv").value=p.valor;document.getElementById("sm").value=p.mod});
+  document.getElementById("ss").addEventListener("change",function(){
+    if(this.value==="cancelada")document.getElementById("sv").value=0;
+    if(this.value==="faltou"||this.value==="realizada"){var v=document.getElementById("sv");if(!+v.value)v.value=pat(sp.value).valor}
+  });
+  document.getElementById("fs").addEventListener("submit",function(e){
+    e.preventDefault();
+    var base={pid:sp.value,hora:document.getElementById("sh").value,mod:document.getElementById("sm").value,status:document.getElementById("ss").value,
+      valor:+document.getElementById("sv").value||0,pago:document.getElementById("spg").checked,nota:document.getElementById("sn").value};
+    var d=document.getElementById("sd").value;if(!d)return;
+    if(id){Object.assign(s,base,{data:d})}
+    else{var n=Math.max(1,Math.min(52,+document.getElementById("sr").value||1));
+      for(var i=0;i<n;i++){db.sessions.push(Object.assign({id:uid()},base,{data:addDays(d,7*i),status:i?"agendada":base.status,pago:i?false:base.pago,nota:i?"":base.nota}))}}
+    save();closeDlg();render();toast("Sessão salva.");
+  });
+  var del=document.getElementById("delS");
+  if(del)del.addEventListener("click",function(){
+    if(del.dataset.sure!=="1"){del.dataset.sure="1";del.textContent="Confirmar exclusão";return}
+    db.sessions=db.sessions.filter(function(x){return x.id!==id});save();closeDlg();render();toast("Sessão excluída.");
+  });
+}
+
+render();
+})();
+</script>
+</body>
+</html>
